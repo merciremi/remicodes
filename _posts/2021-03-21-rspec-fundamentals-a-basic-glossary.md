@@ -4,8 +4,18 @@ title: "Introduction to RSpec: the syntax"
 date: 2021-03-21
 tags: [rspec, testing]
 permalink: /rspec-fundamentals-glossary/
+translation_key: rspec-fundamentals-glossary
 excerpt: "In this second part of my introduction to RSpec, I want to focus on the syntax. Here's a glossary of the keywords you'll use the most when testing with RSpec: describe, subject, let vs let!, it, context, etc..."
 ---
+
+> ## TL;DR: What are the basic keywords of RSpec's syntax?
+>
+> **RSpec's syntax boils down to a handful of methods that build a readable test, from what you're testing to what you expect.** In my example, I test the instance method `#full_name` of a `User` model: it should return `"Buffy Summers"`, and raise an error when the user has no last name.
+>
+> - **`describe` groups your tests around _something_** (a class, a method), while **`context` groups them around a circumstance** (a missing last name, a `nil` value).
+> - **`subject` tells RSpec what to evaluate** (`subject { user.full_name }`), and **`let` creates lazy-evaluated, memoized variables**: evaluated the first time a test calls them, then cached until the end of the example. `let!` is evaluated before each test.
+> - **`it` describes the expected behavior, and `expect` checks it with a matcher**: `expect(subject).to eq("Buffy Summers")`, or `expect { subject }.to raise_error(...)` for errors.
+{:.tldr}
 
 In this second part of the [introduction to RSpec](/topics/rspec/), I want to explore the methods you'll use the most when testing with RSpec: `describe`, `subject`, `let` and `let!`, `context`, and `it`.
 
@@ -127,7 +137,7 @@ Technically, you could. This is valid and your tests will be able to access the 
 
 But `let` is not just a way to assign values to variables.
 
-First, `let` is lazy-evaluated. It means - in our example - that the user won't be created and assigned until your tests invoke the variable `user` for the first time. Second, `let` is a memoized helper method. Once the value is evaluated for the first time, it won't be evaluated again. Its value is cached across the example group. In our example above, `user` is evaluated once and its value is cached across all examples because `let(:user)` is defined at the top-level example group (the `RSpec.define` block)[^1].
+First, `let` is lazy-evaluated. It means - in our example - that the user won't be created and assigned until your tests invoke the variable `user` for the first time. Second, `let` is a memoized helper method. Once the value is evaluated, it's cached until the end of the example: call `user` twice in the same test, and `User.create` runs only once. But the cache doesn't carry over from one example to the next. In our example above, `let(:user)` is defined at the top-level example group (the `RSpec.describe` block)[^1], so every example can call `user`, and each one gets its own fresh user.
 
 ### What about `let!`?
 
@@ -187,6 +197,8 @@ This allows you to change the value when you need it. Speaking of context, let's
       end
 
       context 'when a user has no last_name' do
+        let(:user) { User.create(first_name: 'Buffy', last_name: nil) }
+
         # test the output of the method full_name under another constraint
       end
     end
@@ -253,6 +265,8 @@ The description of each test should state the expected behavior of the abstracti
       end
 
       context 'when a user has no last_name' do
+        let(:user) { User.create(first_name: 'Buffy', last_name: nil) }
+
         it "returns an error" do
           # test the expected behaviour
         end
@@ -307,8 +321,10 @@ You `expect` your test's `subject` to equal / contain / include your expected ou
       end
 
       context 'when a user has no last_name' do
+        let(:user) { User.create(first_name: 'Buffy', last_name: nil) }
+
         it "returns an error" do
-          expect(subject).to raise_error(UserErrors::InvalidLastName)
+          expect { subject }.to raise_error(UserErrors::InvalidLastName)
         end
       end
     end
@@ -317,6 +333,8 @@ You `expect` your test's `subject` to equal / contain / include your expected ou
 
 
 `expect` takes your `subject` as an argument and returns an `ExpectationTarget` object with the actual result of your abstraction evaluation stored in it. Then `expect` calls the method `.to` with a _matcher_ as an argument. In our example, `eq` and `raise_error` are matchers. These matchers take an argument too: the expected output.
+
+Note the curly braces in `expect { subject }`. To test an error, `expect` needs a block: RSpec has to run your code itself to catch the error. With `expect(subject)`, the error would be raised before `raise_error` gets a chance to catch it, and your test would fail.
 
 The matchers' job is to compare the expected output with the actual output. Here's the [code from RSpec](https://github.com/rspec/rspec-expectations/blob/main/lib/rspec/matchers/built_in/eq.rb#L34){:target="\_blank"}, it's pretty straighforward:
 
@@ -385,8 +403,6 @@ Matchers are a powerful feature. They allow you to define specific matching rule
 
 You can discover all matchers [here](https://github.com/rspec/rspec-expectations/tree/main/lib/rspec/matchers/built_in
 ){:target="\_blank"}.
-
-## TL;DR
 
 You were too lazy to read all this? I've made you a gif.
 
