@@ -56,7 +56,7 @@ Le second `describe` est imbriqué dans le premier. Tous les deux décrivent _qu
 
 J'insiste sur ce _« quelque chose »_. Nous y reviendrons quand nous parlerons de `context`.
 
-Remarquez que le second `describe` prend une chaîne de caractères en argument. Cette chaîne décrit l'abstraction que vous testez. En règle générale, quand vous testez une méthode, mettez son le nom de la méthode en description. Préfixez-la d'un dièse ou d'un point, selon la portée de la méthode :
+Remarquez que le second `describe` prend une chaîne de caractères en argument. Cette chaîne décrit l'abstraction que vous testez. En règle générale, quand vous testez une méthode, mettez le nom de la méthode en description. Préfixez-la d'un dièse ou d'un point, selon la portée de la méthode :
 - `describe '#instance_method_name'` pour les méthodes d'instance
 - `describe '.class_method_name'` pour les méthodes de classe
 
@@ -74,7 +74,7 @@ Une fois nos tests écrits, RSpec affichera plus de détails.
 
 ## Déclarer votre abstraction avec `subject` (et le _named subject_)
 
-`subject` représente l'abstraction que vous testez. Ce peut être une méthode, une requête, un objet sérialisé, etc. Dans notre exemple, c'est la méthode `#full_name`.
+**`subject` est une méthode RSpec qui déclare l'abstraction que vous testez.** Ce peut être une méthode, une requête, un objet sérialisé, etc. Dans notre exemple, c'est la méthode `#full_name`.
 
 ```ruby
   # spec/models/user_spec.rb
@@ -115,7 +115,7 @@ Mais attendez. Dans notre exemple, d'où sort ce `user.full_name` ? Je vais vous
 
 ## Créer des variables avec `let` et `let!`
 
-`let` est propre à RSpec. C'est la méthode qui vous permet de créer des variables.
+**`let` est une méthode RSpec qui crée des variables _lazy_ et mémoïsées pour vos tests.**
 
 ```ruby
   # spec/models/user_spec.rb
@@ -142,13 +142,28 @@ Mais `let` ne sert pas seulement à assigner des valeurs à des variables.
 
 D'abord, l'évaluation de `let` est _lazy_. Dans notre exemple, l'utilisateur ne sera créé et assigné qu'au moment où vos tests appelleront la variable `user` pour la première fois. Ensuite, `let` est une méthode mémoïsée. Une fois évaluée, sa valeur est mise en cache jusqu'à la fin de l'exemple : si vous appelez `user` deux fois dans le même test, `User.create` ne s'exécute qu'une fois. En revanche, le cache ne passe pas d'un exemple à l'autre. Dans l'exemple ci-dessus, `let(:user)` est défini dans le groupe de tests de plus haut niveau (le bloc `RSpec.describe`)[^1] : tous les exemples peuvent donc appeler `user`, et chacun obtient son propre utilisateur.
 
-### Et `let!`, alors ?
+### Quelle différence entre `let` et `let!` ?
 
 Si vous voulez forcer l'évaluation de `User.create` avant l'exécution de vos tests, utilisez plutôt `let!`. C'est pratique quand vous devez créer plusieurs instances pour "planter le décor" de vos tests.
 
 Pour résumer :
 - `let(:user) { ... }` n'est évalué que la première fois qu'un test appelle la variable `user`.
 - `let!(:user) { ... }` est évalué avant chaque test.
+
+Et voici comment `let` et `let!` se comparent aux autres façons de préparer vos tests :
+
+| | Quand est-ce évalué ? | Valeur réutilisable dans l'exemple ? | Usage typique |
+|---|---|---|---|
+| `let` | Au premier appel dans l'exemple | Oui, mise en cache jusqu'à la fin de l'exemple | Le cas par défaut |
+| `let!` | Avant chaque exemple | Oui, mise en cache jusqu'à la fin de l'exemple | Créer des données qui doivent exister avant le test (en base, par exemple) |
+| `before` | Avant chaque exemple | Seulement via des variables d'instance (`@user`) | Les actions sans valeur à nommer (connecter un utilisateur, configurer un _mock_) |
+| Variable locale (`user = ...`) | Une seule fois, au chargement du fichier | Oui, mais partagée entre tous les exemples | À éviter : le _state_ fuit d'un test à l'autre |
+
+### Quelle différence entre `subject` et `let` ?
+
+`subject` et `let` sont tous les deux _lazy_ et mémoïsés : ils ne sont évalués qu'au premier appel, puis mis en cache jusqu'à la fin de l'exemple. Leur différence tient à leur rôle :
+- `subject` désigne _ce que vous testez_. Un seul `subject` est actif pour chaque exemple, et des raccourcis comme `is_expected` (nous le verrons plus bas) s'appuient dessus.
+- `let` crée les variables dont votre test a besoin. Vous pouvez en déclarer autant que nécessaire.
 
 ### Les autres variables
 
@@ -182,7 +197,7 @@ Vous pouvez ainsi changer la valeur quand vous changez de contexte. Et puisqu'on
 
 ## Tester les différents contextes avec `context`
 
-`context` se comprend mieux avec un exemple. Je vous montre un peu de code avant de vous donner une définition.
+**`context` est une méthode RSpec qui regroupe des tests autour d'une situation précise** (un attribut `nil`, un paramètre manquant), à l'intérieur d'un bloc `describe`. Le plus simple, c'est de vous montrer un exemple.
 
 ```ruby
   # spec/models/user_spec.rb
@@ -208,7 +223,7 @@ Vous pouvez ainsi changer la valeur quand vous changez de contexte. Et puisqu'on
   end
 ```
 
-Vous devinez ce que fait `context` ?
+Autrement dit :
 
 > `context` sert à regrouper vos tests autour d'un – roulement de tambour 🥁 – contexte.
 
@@ -243,9 +258,16 @@ Pour être honnête, quand j'ai commencé à écrire des tests, j'utilisais `des
 - Quand je teste _quelque chose_ – une classe, une méthode, une abstraction –, j'utilise `describe`.
 - Quand je teste _comment ce quelque chose se comporte dans une situation donnée_ – un paramètre manquant, une valeur `nil`, etc. –, j'utilise `context`.
 
+| | Regroupe les tests autour de... | Exemple | Formulation typique |
+|---|---|---|---|
+| `describe` | _Quelque chose_ : une classe, une méthode | `describe '#full_name'` | Le nom de la classe ou de la méthode |
+| `context` | Une situation | `context 'when a user has no last_name'` | Commence par _when_, _with_ ou _without_ |
+
 ## Décrire votre test avec `it`
 
-On y est presque ! Mais avant d'écrire le _vrai_ contenu de notre premier test, il faut le décrire. C'est le rôle de `it`. Comme `describe` est une enveloppe qui construit un groupe de tests, `it` est une enveloppe qui construit un exemple. `it` prend une chaîne de caractères en argument.
+**`it` est une méthode RSpec qui définit un exemple, c'est-à-dire un test** : elle prend en argument une description du comportement attendu et un bloc qui contient l'_expectation_.
+
+On y est presque ! Mais avant d'écrire le _vrai_ contenu de notre premier test, il faut le décrire. C'est le rôle de `it`. Comme `describe` est une enveloppe qui construit un groupe de tests, `it` est une enveloppe qui construit un exemple.
 
 La description de chaque test doit énoncer le comportement attendu de l'abstraction que vous testez.
 
@@ -299,6 +321,8 @@ Et maintenant, place au corps de notre premier test : notre _expectation_ (on po
 
 ## Décrire le comportement attendu avec `expect`
 
+**`expect` est une méthode RSpec qui enveloppe le résultat réel de votre code pour le comparer au résultat attendu**, à l'aide d'un _matcher_ comme `eq` ou `raise_error`.
+
 RSpec est centré sur le comportement. Il vous permet de comparer le comportement attendu de votre abstraction avec son comportement réel (c'est-à-dire votre `subject`).
 
 Vous attendez (`expect`) du `subject` de votre test qu'il soit égal à / contienne / inclue le résultat attendu. Je vous montre.
@@ -331,9 +355,7 @@ Vous attendez (`expect`) du `subject` de votre test qu'il soit égal à / contie
   end
 ```
 
-`expect` prend votre `subject` en argument et renvoie un objet `ExpectationTarget` qui contient le résultat réel de l'évaluation de votre abstraction. Puis `expect` appelle la méthode `.to` avec un _matcher_ en argument. Dans notre exemple, `eq` et `raise_error` sont des _matchers_. Ces _matchers_ prennent eux aussi un argument : le résultat attendu.
-
-Remarquez les accolades dans `expect { subject }`. Pour tester une erreur, `expect` a besoin d'un bloc : RSpec doit exécuter votre code lui-même pour intercepter l'erreur. Avec `expect(subject)`, l'erreur serait levée avant que `raise_error` ait pu l'intercepter, et votre test échouerait.
+`expect` prend votre `subject` en argument et renvoie un objet `ExpectationTarget` qui contient le résultat réel de l'évaluation de votre abstraction. Puis j'appelle la méthode `.to` avec un _matcher_ en argument. Dans notre exemple, `eq` et `raise_error` sont des _matchers_. Ces _matchers_ prennent eux aussi un argument : le résultat attendu.
 
 Le rôle des _matchers_ est de comparer le résultat attendu avec le résultat réel. Voici le [code de RSpec](https://github.com/rspec/rspec-expectations/blob/main/lib/rspec/matchers/built_in/eq.rb#L34){:target="\_blank"}, c'est plutôt simple :
 
@@ -357,7 +379,11 @@ Le rôle des _matchers_ est de comparer le résultat attendu avec le résultat r
 
 Si votre attendu est satisfait, la description de votre exemple s'affiche en vert. Sinon, elle s'affiche en rouge.
 
-Avant de conclure, passons en revue les et les _matchers_ de base de RSpec.
+### Pourquoi des accolades dans `expect { }` pour tester une erreur ?
+
+Remarquez les accolades dans `expect { subject }.to raise_error(...)`. Pour tester une erreur, `expect` a besoin d'un bloc : RSpec doit exécuter votre code lui-même pour intercepter l'erreur. Avec `expect(subject)`, l'erreur serait levée avant que `raise_error` ait pu l'intercepter, et votre test échouerait.
+
+Avant de conclure, passons en revue les _exprectations_ et les _matchers_ de base de RSpec.
 
 ### Les _expectations_  et les _matchers_ de base
 
@@ -396,10 +422,9 @@ Les _matchers_ sont une fonctionnalité puissante. Ils vous permettent de défin
 - `eq` fait une simple comparaison.
 - `contain_exactly` vérifie que chaque argument passé à votre _matcher_ est contenu dans votre résultat réel, quel que soit l'ordre.
 - `include` vérifie que l'argument passé à votre _matcher_ est inclus dans votre résultat.
-- `have_http_status` est super pratique pour tester les réponses de vos requêtes.
+- `have_http_status` est super pratique pour tester les réponses de vos requêtes. Attention, ce _matcher_ ne fait pas partie de RSpec lui-même : il est fourni par [rspec-rails](https://rspec.info/features/8-0/rspec-rails/matchers/have-http-status-matcher/){:target="\_blank"}.
 
-Vous trouverez tous les _matchers_ [ici](https://github.com/rspec/rspec-expectations/tree/main/lib/rspec/matchers/built_in
-){:target="\_blank"}.
+Vous trouverez tous les _matchers_ fournis par RSpec [ici](https://github.com/rspec/rspec-expectations/tree/main/lib/rspec/matchers/built_in){:target="\_blank"}.
 
 Trop la flemme de tout lire ? Je vous ai fait un gif.
 
