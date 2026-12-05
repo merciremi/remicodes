@@ -77,7 +77,7 @@ La commande prend comme intervalle le commit « bad » le plus récent et le der
 
 Essayons :
 
-```
+```zsh
 ➜  my-app git:(main) git bisect start
 status: waiting for both good and bad commits
 ➜  my-app git:(main|BISECTING) git bisect bad
@@ -107,7 +107,7 @@ Une fois que j'ai utilisé `git bisect` correctement, j'ai compris que je m'éta
 
 Revenons à notre `bisect`.
 
-```
+```zsh
 ➜  my-app git:(main) git bisect start
 status: waiting for both good and bad commits
 ➜  my-app git:(main|BISECTING) git bisect bad
@@ -161,7 +161,7 @@ passé o----o----o----o----o----o----o----o----o----o----o----o----o--> futur
 
 Répétez jusqu'à ce qu'il ne reste plus aucune révision.
 
-```
+```zsh
 ➜  my-app git:(main) git bisect start
 status: waiting for both good and bad commits
 ➜  my-app git:(main|BISECTING) git bisect bad
@@ -195,7 +195,7 @@ Date:   Tue Aug 3 13:51:20 2021 +0000
 
 Une fois le premier commit fautif trouvé, lancez `git bisect reset` pour sortir du mode `bisect` et revenir sur la branche où vous étiez avant `git bisect start` (ici, `main`) :
 
-```
+```zsh
 ➜  my-app git:((e7b6947b...)|BISECTING) git bisect reset
 Previous HEAD position was e7b6947 Change CORS
 Switched to branch 'main'
@@ -213,7 +213,7 @@ Si vous ne pouvez pas essayer le commit que `git bisect` vous propose, utilisez 
 
 Plus haut, je disais que si vous testez votre application à la main, il vous manque sans doute un test. Si ce test existe, `git bisect` peut l'exécuter à chaque étape à votre place :
 
-```
+```zsh
 ➜  my-app git:(main) git bisect start HEAD 280b51e2
 ➜  my-app git:((acddd382...)|BISECTING) git bisect run bundle exec rspec spec/requests/payments_spec.rb
 running 'bundle' 'exec' 'rspec' 'spec/requests/payments_spec.rb'
