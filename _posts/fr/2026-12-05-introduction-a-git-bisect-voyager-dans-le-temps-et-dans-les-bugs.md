@@ -1,6 +1,6 @@
 ---
 layout: post
-title: "Introduction à Git Bisect : retourvoyager dans le temps et dans les bugs"
+title: "Introduction à Git Bisect : voyager dans le temps et dans les bugs"
 date: 2026-12-05
 excerpt: "Même avec une excellente couverture de tests, vous ne pouvez pas tout tester. Alors, le jour où vous introduisez un bug dans votre application, git bisect vous aide à remonter jusqu'à l'origine de votre régression."
 lang: fr
