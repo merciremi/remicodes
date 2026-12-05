@@ -4,9 +4,19 @@ title: "Introduction to Git Bisect: travel through time and bugs"
 date: 2021-10-20
 tags: [debugging]
 permalink: /how-to-use-git-bisect/
+translation_key: how-to-use-git-bisect
 excerpt: "No matter how thorough your test coverage is, you can't test everything. So when you introduce a bug in your application, git bisect will help you zero in on your regression's origin."
 favorite: true
 ---
+
+> ## TL;DR: How do I find the commit that introduced a bug with git bisect?
+>
+> `git bisect` is a great tool to find the commit that introduced a bug in your application. **It runs a binary search through your commits: instead of checking them one by one, it jumps to the middle of a range and halves it at each step.** In my example, I start from a broken `main` and a commit I know worked, and `git bisect` leads me to the first bad commit in a few steps.
+>
+> - **Give it a range**: `git bisect start`, then `git bisect bad` for the current HEAD, which doesn't work, and `git bisect good <commit sha>` for the last known working commit.
+> - **Actually test your app at each step**, then answer `git bisect good` or `git bisect bad`. Don't answer based on your assumptions: you'll end up at the commit you already suspected. Use `git bisect skip` if you can't test a commit.
+> - **Run `git bisect reset` once you've found the first bad commit** to go back to your branch.
+{:.tldr}
 
 No matter how thorough your [test coverage](/topics/rspec/) is, you can't test everything.
 
@@ -41,7 +51,7 @@ At each iteration, the algorithm checks the middle element in an ever-narrowing 
 
 TL;DR: A binary search doesn't check every element in the list. Only a fraction of them.
 
-`git bisect` works in a similar way.
+`git bisect` works in a similar way. Your commit history is "sorted" too: every commit before the faulty one is good, every commit after it is bad.
 
 ## The efficient way of debugging: `git bisect`
 
@@ -72,7 +82,7 @@ Here's a breakdown:
 - `git bisect start` lets you enter the `bisect` mode.
 - `git bisect bad`: tells `bisect` that the current HEAD doesn't work.
 - `git bisect good <commit sha>`: tells `bisect` the last known working commit.
-- `Bisecting: 4 revisions left...`: an estimated number of steps
+- `Bisecting: 4 revisions left...`: the number of commits left to test, and an estimate of the remaining steps.
 - `[02ca345f3e29217bb6553] Refactor...`: the commit your app is currently staged.
 
 Instead of checking commits one by one, `git bisect` jumps to the middle commit in your list (here, the commit `02ca345f3e29217bb6553`) and __stage your application in the state it was at that time__. Fancy!
@@ -144,7 +154,9 @@ An aside: if you need to try your app in real life, it probably means you need t
 
 It's just so much faster than looking for things in the dark!
 
-If you can't try the commit `git bisect` currently outputs, you can use `git bisect skip` and, `git bisect` will move on to the next commit.
+Once `git bisect` has found the first bad commit, run `git bisect reset` to exit bisect mode and go back to the branch you were on before `git bisect start` (here, `main`).
+
+If you can't try the commit `git bisect` currently outputs, you can use `git bisect skip`, and `git bisect` will pick another commit nearby.
 
 Feeling adventurous? You can check the official documentation for [git bisect](https://git-scm.com/docs/git-bisect){:target="\_blank"}.
 
