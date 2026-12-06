@@ -2310,6 +2310,14 @@ hr {
   color: #FFFFFF;
   border-color: #FFFFFF;
 }
+.panel-hero__button:disabled,
+.panel-hero__button:disabled:hover {
+  background: var(--c-ruby-stained-glass);
+  color: var(--ink-ruby-stained-glass);
+  border-color: var(--c-ruby-stained-glass);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
 .panel-hero__note {
   margin: var(--space-2) 0 0;
   font-size: 15px;
